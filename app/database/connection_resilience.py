@@ -49,9 +49,16 @@ def register_connection_resilience(engine: Engine) -> None:
     """Attach the do_connect / handle_error listeners to ``engine``.
 
     Idempotent: safe to call multiple times on the same engine; listeners are
-    only registered once per engine instance."""
+    only registered once per engine instance. SQLite has no credential rotation,
+    so this is a no-op for that dialect.
+    """
 
     if getattr(engine, "_resilience_registered", False):
+        return
+
+    if engine.dialect.name == "sqlite":
+        engine._resilience_registered = True  # type: ignore[attr-defined]
+        logger.info("DB connection resilience skipped for SQLite")
         return
 
     @event.listens_for(engine, "do_connect")

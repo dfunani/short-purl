@@ -1,6 +1,7 @@
 """Unit tests for database utility helpers."""
 
 import asyncio
+from pathlib import Path
 from unittest.mock import MagicMock, Mock, patch
 
 import pytest
@@ -28,9 +29,10 @@ class TestDatabaseUtils:
 
         uri = get_database_uri(secrets)
 
-        assert uri.drivername == "postgresql+psycopg2"
-        assert uri.username == "user"
-        assert uri.database == "db"
+        assert uri.drivername == "sqlite"
+        assert uri.database is not None
+        assert Path(uri.database).name == "db.db"
+        assert Path(uri.database).parent.name == "data"
 
     def test_get_health_database_uri(self) -> None:
         with patch("app.utils.database.app_secrets") as mock_secrets:
@@ -41,7 +43,9 @@ class TestDatabaseUtils:
             mock_secrets.db_name = "db"
             uri = asyncio.run(get_health_database_uri())
 
-        assert uri.username == "u"
+        assert uri.drivername == "sqlite"
+        assert uri.database is not None
+        assert Path(uri.database).name == "db.db"
 
     def test_check_database_connectivity_success(self) -> None:
         conn = MagicMock()
@@ -52,17 +56,33 @@ class TestDatabaseUtils:
         engine.connect.return_value = conn_cm
         engine.dispose = Mock()
 
-        with patch("app.utils.database.create_engine", return_value=engine):
-            result = check_database_connectivity("postgresql://u:p@localhost/db")
+        with patch("app.utils.database.create_engine", return_value=engine) as mock_create:
+            result = check_database_connectivity("sqlite:///./data/db.db")
 
         assert result == DatabaseStatus.CONNECTED
         engine.dispose.assert_called_once()
+        mock_create.assert_called_once()
+        assert mock_create.call_args.kwargs["connect_args"] == {
+            "check_same_thread": False
+        }
+
+    def test_ensure_postgresql_schemas_noop_for_sqlite(self) -> None:
+        metadata = MetaData(schema="consent")
+        Table("sessions", metadata, Column("id", Integer), schema="consent")
+
+        engine = MagicMock()
+        engine.dialect.name = "sqlite"
+
+        ensure_postgresql_schemas(engine, metadata)
+
+        engine.begin.assert_not_called()
 
     def test_ensure_postgresql_schemas_creates_missing(self) -> None:
         metadata = MetaData(schema="consent")
         Table("sessions", metadata, Column("id", Integer), schema="consent")
 
         engine = MagicMock()
+        engine.dialect.name = "postgresql"
         insp = MagicMock()
         insp.get_schema_names.return_value = ["public"]
         conn = MagicMock()
@@ -81,6 +101,7 @@ class TestDatabaseUtils:
         Table("sessions", metadata, Column("id", Integer), schema="consent")
 
         engine = MagicMock()
+        engine.dialect.name = "postgresql"
         insp = MagicMock()
         insp.get_schema_names.return_value = ["public", "consent"]
 

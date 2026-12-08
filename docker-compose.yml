@@ -11,34 +11,11 @@ services:
     volumes:
       - ./app/:/usr/src/app/app
       - ./migrations:/usr/src/app/migrations
-    depends_on:
-      initdb:
-        condition: "service_completed_successfully"
+      - ./data:/usr/src/app/data
     networks:
       - url-shortener
-  
-  initdb:
-    build:
-      context: .
-      dockerfile: Dockerfile.initdb
-    restart: no
-    env_file:
-      - .env
-    environment:
-      POSTGRES_HOST: database
-      POSTGRES_PORT: 5432
-      POSTGRES_USER: afrodevhubuser
-      POSTGRES_PASSWORD: afrodevhubpassword
-      COMPOSE_PROJECT_NAME: url_shortener
-    networks:
-      - url-shortener
-    depends_on:
-      url-shortener-localstack:
-        condition: service_healthy
-    volumes:
-      - "/var/run/docker.sock:/var/run/docker.sock"
-      - ./initdb:/docker-entrypoint-initdb.d
 
+  # Optional legacy Postgres (profile: local-db). App connection uses SQLite by default.
   database:
     image: public.ecr.aws/docker/library/postgres:15.3
     restart: always

@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 
 from app.api.endpoints import router as api_router
+from app.api.pages import router as pages_router
+from app.api.redirects import router as redirects_router
 from app.utils import logger
 from app.utils.exception_handlers import register_exception_handlers
 from app.utils.middleware import LoggingMiddleware
@@ -21,8 +23,10 @@ def create_app() -> FastAPI:
 
     # Create FastAPI app with reduced internal logging
     app = FastAPI(
-        title=specification.get("info", {}).get("title", "Orchestrator Service"),
-        description=specification.get("info", {}).get("description", "Orchestrator Service API"),
+        title=specification.get("info", {}).get("title", "URL Shortener Service"),
+        description=specification.get("info", {}).get(
+            "description", "URL Shortener Service API"
+        ),
         version=specification.get("info", {}).get("version", "1.0.0"),
         # Disable default exception logging - we handle it ourselves
         debug=False,
@@ -40,12 +44,21 @@ def create_app() -> FastAPI:
     # Register routers
     logger.info("Registering API routers")
     app.include_router(api_router)
+    app.include_router(pages_router)
+    app.include_router(redirects_router)
     logger.info("API routers registered")
 
     # Register exception handlers
     logger.info("Registering exception handlers")
     register_exception_handlers(app)
     logger.info("Exception handlers registered")
+
+    # Ensure SQLite tables exist (e.g. urls) for local/dev without Alembic
+    from app.database import init_db
+
+    logger.info("Initializing database tables")
+    init_db()
+    logger.info("Database tables initialized")
 
     try:
         from app.config.secrets import app_secrets

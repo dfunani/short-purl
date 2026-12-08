@@ -5,19 +5,8 @@ services:
       dockerfile: Dockerfile.test
     env_file:
       - test.env
-    depends_on:
-      - database-test
-    networks:
-      - url-shortener-network
-      
-  database-test:
-    image: public.ecr.aws/docker/library/postgres:15.3
-    environment:
-      - POSTGRES_DB=urlshortener
-      - POSTGRES_USER=afrodevhubuser
-      - POSTGRES_PASSWORD=afrodevhubpassword
-    ports:
-      - "5432:5432"
+    volumes:
+      - ./data:/usr/src/app/data
     networks:
       - url-shortener-network
 

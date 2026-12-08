@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import sqlalchemy
 from sqlalchemy import NullPool, create_engine, inspect, text
 from sqlalchemy.engine import Engine
@@ -11,42 +13,51 @@ from app.mapping.models.secrets import Secrets
 from app.mapping.types import DatabaseStatus
 from app.utils import logger
 
+SQLITE_DATA_DIR = Path("data")
+
+
+def get_sqlite_database_path(secrets: Secrets) -> Path:
+    """Local SQLite file path derived from ``secrets.db_name``."""
+    return SQLITE_DATA_DIR / f"{secrets.db_name}.db"
+
+
+def ensure_sqlite_data_dir() -> None:
+    """Create the SQLite data directory if it does not exist."""
+    SQLITE_DATA_DIR.mkdir(parents=True, exist_ok=True)
+
 
 def get_database_uri(secrets: Secrets) -> sqlalchemy.engine.url.URL:
-    db_uri = sqlalchemy.engine.URL.create(
-        # Explicit psycopg2: bare "postgresql" can resolve to psycopg (v3), which we do not install.
-        drivername="postgresql+psycopg2",
-        username=secrets.db_username,
-        password=secrets.db_password,
-        host=secrets.db_host,
-        port=int(secrets.db_port or 5432),
-        database=secrets.db_name,
+    ensure_sqlite_data_dir()
+    db_path = get_sqlite_database_path(secrets).resolve()
+    return sqlalchemy.engine.URL.create(
+        drivername="sqlite",
+        database=str(db_path),
     )
-    return db_uri
 
 
 async def get_health_database_uri() -> URL:
     """SQLAlchemy URI for health checks.
 
-    Built fresh from ``app_secrets`` on each call so the check reflects rotated
-    database credentials rather than a value cached at application startup. The
-    ``URL`` object preserves passwords containing special characters.
+    Built fresh from ``app_secrets`` on each call so the check reflects the
+    current SQLite database path rather than a value cached at application
+    startup.
     """
     return get_database_uri(app_secrets)
 
 
-def check_database_connectivity(db_url: str | URL, timeout_seconds: int = HEALTH_DB_TIMEOUT_SECONDS) -> DatabaseStatus:
+def check_database_connectivity(
+    db_url: str | URL, timeout_seconds: int = HEALTH_DB_TIMEOUT_SECONDS
+) -> DatabaseStatus:
     """
-    Network connectivity check: new TCP connection (no pool reuse),
-    authentication/SSL negotiation, and a round-trip query. All must complete
-    within timeout_seconds or the check fails.
+    Connectivity check: open a connection (no pool reuse) and run a round-trip
+    query. ``timeout_seconds`` is retained for API compatibility; SQLite does
+    not use a TCP connect timeout.
     """
+    _ = timeout_seconds
     engine = create_engine(
         db_url,
         poolclass=NullPool,
-        connect_args={
-            "connect_timeout": timeout_seconds,
-        },
+        connect_args={"check_same_thread": False},
     )
     try:
         with engine.connect() as conn:
@@ -63,7 +74,13 @@ def check_database_connectivity(db_url: str | URL, timeout_seconds: int = HEALTH
 
 
 def ensure_postgresql_schemas(engine: Engine, metadata: MetaData) -> None:
-    """Create missing PostgreSQL schemas referenced by ``metadata`` tables (e.g. ``consent``)."""
+    """Create missing PostgreSQL schemas referenced by ``metadata`` tables.
+
+    No-op for SQLite (schemas are not used).
+    """
+    if engine.dialect.name == "sqlite":
+        return
+
     insp = inspect(engine)
     existing = set(insp.get_schema_names())
     schemas = {t.schema for t in metadata.tables.values() if t.schema}

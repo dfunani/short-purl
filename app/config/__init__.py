@@ -1,6 +1,6 @@
 import os
 
-SERVICE_NAME = "FAAS S2O Orchestrator"
+SERVICE_NAME = "URL Shortener"
 
 
 def get_version_string() -> str:
@@ -8,5 +8,5 @@ def get_version_string() -> str:
 
 
 VERSION = get_version_string()
-DESCRIPTION = "FAAS S2O Orchestrator"
+DESCRIPTION = "URL Shortener"
 HEALTH_DB_TIMEOUT_SECONDS = 3

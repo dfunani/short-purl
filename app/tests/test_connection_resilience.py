@@ -128,6 +128,34 @@ def test_register_connection_resilience_is_idempotent() -> None:
     assert getattr(engine, "_resilience_registered", False) is True
 
 
+def test_register_connection_resilience_skips_listeners_for_sqlite(
+    monkeypatch: MonkeyPatch,
+) -> None:
+    from sqlalchemy import create_engine, event
+
+    from app.database.connection_resilience import register_connection_resilience
+
+    captured: list = []
+    original_listens_for = event.listens_for
+
+    def spy_listens_for(target, identifier):  # type: ignore[no-untyped-def]
+        def decorate(fn):  # type: ignore[no-untyped-def]
+            captured.append(identifier)
+            return original_listens_for(target, identifier)(fn)
+
+        return decorate
+
+    monkeypatch.setattr(
+        "app.database.connection_resilience.event.listens_for", spy_listens_for
+    )
+
+    engine = create_engine("sqlite:///:memory:")
+    register_connection_resilience(engine)
+
+    assert getattr(engine, "_resilience_registered", False) is True
+    assert captured == []
+
+
 def test_ensure_db_connection_executes_select() -> None:
     from sqlalchemy import create_engine
 
@@ -205,7 +233,7 @@ def test_do_connect_injects_live_credentials(monkeypatch: MonkeyPatch) -> None:
         MagicMock(db_username="live-user", db_password="live-pass"),
     )
 
-    engine = create_engine("sqlite:///:memory:")
+    engine = create_engine("postgresql+psycopg2://u:p@localhost/db")
     register_connection_resilience(engine)
 
     cparams: dict = {}
@@ -237,7 +265,7 @@ def test_handle_error_listener_refreshes_secrets_on_auth_failure(
         "app.database.connection_resilience.event.listens_for", spy_listens_for
     )
 
-    engine = create_engine("sqlite:///:memory:")
+    engine = create_engine("postgresql+psycopg2://u:p@localhost/db")
     register_connection_resilience(engine)
 
     refresh = MagicMock()
@@ -280,7 +308,7 @@ def test_handle_error_listener_ignores_non_auth_errors(
         "app.database.connection_resilience.event.listens_for", spy_listens_for
     )
 
-    engine = create_engine("sqlite:///:memory:")
+    engine = create_engine("postgresql+psycopg2://u:p@localhost/db")
     register_connection_resilience(engine)
 
     ctx = MagicMock(spec=ExceptionContext)
@@ -316,7 +344,7 @@ def test_handle_error_listener_swallows_refresh_failure(
         MagicMock(side_effect=RuntimeError("refresh failed")),
     )
 
-    engine = create_engine("sqlite:///:memory:")
+    engine = create_engine("postgresql+psycopg2://u:p@localhost/db")
     register_connection_resilience(engine)
 
     ctx = MagicMock(spec=ExceptionContext)
@@ -351,7 +379,7 @@ def test_handle_error_listener_swallows_dispose_failure(
         "app.database.connection_resilience.refresh_app_secrets", MagicMock()
     )
 
-    engine = create_engine("sqlite:///:memory:")
+    engine = create_engine("postgresql+psycopg2://u:p@localhost/db")
     register_connection_resilience(engine)
     engine.dispose = MagicMock(side_effect=RuntimeError("dispose failed"))
 

@@ -108,7 +108,7 @@ def mock_secrets() -> Mock:
 
 
 def _database_available() -> bool:
-    """Return True when the configured PostgreSQL ``engine`` accepts connections."""
+    """Return True when the configured SQLite ``engine`` accepts connections."""
     try:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
@@ -121,15 +121,15 @@ def _database_available() -> bool:
 def test_database() -> Generator[None]:
     """Create the schema/tables for integration tests against the real test DB.
 
-    Integration tests run against a real PostgreSQL instance (spun up via
-    ``docker-compose.test.yml``). A missing/unreachable database is a hard
-    failure (``assert``) rather than a skip, so we never get a false-green run.
-    Alembic migrations are the source of truth in deploy; for tests we create the
-    tables directly from ``Base.metadata`` against the configured engine.
+    Integration tests run against the configured SQLite database. A
+    missing/unreachable database is a hard failure (``assert``) rather than a
+    skip, so we never get a false-green run. Alembic migrations are the source
+    of truth in deploy; for tests we create the tables directly from
+    ``Base.metadata`` against the configured engine.
     """
     assert (
         _database_available()
-    ), "Integration tests require a reachable PostgreSQL test database"
+    ), "Integration tests require a reachable SQLite test database"
 
     ensure_postgresql_schemas(engine, Base.metadata)
     Base.metadata.create_all(bind=engine)

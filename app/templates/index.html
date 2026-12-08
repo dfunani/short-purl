@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>tyme.to</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --night: #0c1222;
+      --ink: #152038;
+      --mute: #5b6b86;
+      --paper: #f7f9fc;
+      --sky: #9ec9ff;
+      --dawn: #ffd29c;
+      --route: #2f6bff;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body { min-height: 100%; }
+
+    body {
+      font-family: Manrope, sans-serif;
+      color: var(--ink);
+      background: var(--paper);
+      overflow-x: hidden;
+    }
+
+    .sky {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 90% 55% at 50% 110%, rgba(255, 210, 156, 0.55), transparent 55%),
+        radial-gradient(ellipse 70% 45% at 80% 20%, rgba(158, 201, 255, 0.55), transparent 60%),
+        radial-gradient(ellipse 50% 40% at 10% 30%, rgba(180, 220, 255, 0.4), transparent 55%),
+        linear-gradient(180deg, #d8e9ff 0%, #eef4fb 42%, #f7f9fc 72%, #fff6ea 100%);
+      z-index: 0;
+    }
+
+    .sky::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.35) 50%, transparent 60%);
+      background-size: 200% 100%;
+      animation: sheen 10s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes sheen {
+      0%, 100% { background-position: 100% 0; opacity: 0.35; }
+      50% { background-position: 0% 0; opacity: 0.7; }
+    }
+
+    .routes {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .routes path {
+      fill: none;
+      stroke: var(--route);
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-dasharray: 8 14;
+      animation: dash 28s linear infinite;
+    }
+
+    .routes path:nth-child(2) {
+      stroke: rgba(15, 32, 56, 0.25);
+      stroke-width: 1;
+      animation-duration: 40s;
+      animation-direction: reverse;
+    }
+
+    .routes path:nth-child(3) {
+      stroke: rgba(255, 210, 156, 0.9);
+      stroke-width: 2;
+      animation-duration: 22s;
+    }
+
+    @keyframes dash {
+      to { stroke-dashoffset: -400; }
+    }
+
+    .beacon {
+      position: fixed;
+      width: min(38vw, 320px);
+      aspect-ratio: 1;
+      right: 8%;
+      top: 18%;
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 40% 35%, #fff 0%, var(--dawn) 28%, rgba(158, 201, 255, 0.35) 55%, transparent 72%);
+      filter: blur(2px);
+      animation: breathe 7s ease-in-out infinite;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1) translate(0, 0); opacity: 0.85; }
+      50% { transform: scale(1.08) translate(-10px, 12px); opacity: 1; }
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: grid;
+      align-content: end;
+      padding: clamp(1.5rem, 5vw, 3.5rem);
+      padding-bottom: clamp(2.5rem, 8vh, 5rem);
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .brand {
+      font-family: Unbounded, sans-serif;
+      font-weight: 800;
+      font-size: clamp(3.8rem, 13vw, 8.5rem);
+      letter-spacing: -0.07em;
+      line-height: 0.88;
+      color: var(--night);
+      max-width: 8ch;
+      opacity: 0;
+      transform: translateY(28px);
+      animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.05s forwards;
+    }
+
+    .brand em {
+      font-style: normal;
+      color: var(--route);
+    }
+
+    .headline {
+      margin-top: clamp(1.1rem, 2.5vw, 1.75rem);
+      font-family: Unbounded, sans-serif;
+      font-weight: 500;
+      font-size: clamp(1.15rem, 2.4vw, 1.65rem);
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+      max-width: 18ch;
+      opacity: 0;
+      transform: translateY(28px);
+      animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+    }
+
+    .support {
+      margin-top: 0.75rem;
+      font-size: clamp(0.98rem, 1.7vw, 1.1rem);
+      font-weight: 500;
+      color: var(--mute);
+      max-width: 36ch;
+      line-height: 1.55;
+      opacity: 0;
+      transform: translateY(28px);
+      animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.3s forwards;
+    }
+
+    .ticket {
+      margin-top: clamp(1.75rem, 4vw, 2.75rem);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      align-items: stretch;
+      max-width: min(100%, 34rem);
+      opacity: 0;
+      transform: translateY(28px);
+      animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.42s forwards;
+    }
+
+    .ticket-stamp {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      background: var(--night);
+      color: #fff;
+      font-family: Unbounded, sans-serif;
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      padding: 1rem 0.65rem;
+      display: grid;
+      place-items: center;
+    }
+
+    .ticket-body {
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(21, 32, 56, 0.1);
+      border-left: none;
+      padding: 1rem 1.2rem 1.1rem;
+      backdrop-filter: blur(10px);
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    .ticket-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--mute);
+    }
+
+    .ticket-code {
+      font-family: Unbounded, sans-serif;
+      font-weight: 700;
+      font-size: clamp(1.55rem, 4vw, 2.35rem);
+      letter-spacing: 0.06em;
+      color: var(--night);
+      line-height: 1.1;
+      word-break: break-all;
+    }
+
+    .ticket-code.is-empty {
+      color: var(--mute);
+      font-weight: 500;
+      letter-spacing: -0.02em;
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+    }
+
+    .foot {
+      margin-top: clamp(2rem, 5vw, 3rem);
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mute);
+      opacity: 0;
+      animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) 0.54s forwards;
+    }
+
+    @keyframes rise {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sky::after, .routes path, .beacon, .brand, .headline, .support, .ticket, .foot {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true"></div>
+  <div class="beacon" aria-hidden="true"></div>
+  <svg class="routes" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M-40 620 C 180 520, 260 740, 420 560 S 720 380, 920 480 S 1180 620, 1280 420" />
+    <path d="M-20 240 C 160 300, 280 120, 460 220 S 740 360, 900 200 S 1100 80, 1260 160" />
+    <path d="M 80 780 C 260 640, 400 700, 560 560 S 820 420, 1040 500 S 1200 300, 1300 340" />
+  </svg>
+
+  <main>
+    <p class="brand">tyme<em>.to</em></p>
+    <h1 class="headline" id="headline">A shorter path to where you’re going.</h1>
+    <p class="support" id="support">
+      Compact links for offers, journeys, and everything in between.
+    </p>
+
+    <div class="ticket" aria-live="polite">
+      <div class="ticket-stamp">tyme.to</div>
+      <div class="ticket-body">
+        <span class="ticket-label" id="code-label">short link</span>
+        <p class="ticket-code is-empty" id="short-code">waiting for a path</p>
+      </div>
+    </div>
+
+    <p class="foot">python · url shortener</p>
+  </main>
+
+  <script>
+    (function () {
+      const injected = "{{ short_code }}".trim();
+      const fromPath = window.location.pathname.replace(/^\/+|\/+$/g, "");
+      const shortCode =
+        injected && injected !== "{{ short_code }}" ? injected : fromPath;
+
+      const codeEl = document.getElementById("short-code");
+      const headline = document.getElementById("headline");
+      const support = document.getElementById("support");
+      const label = document.getElementById("code-label");
+
+      if (!shortCode || shortCode === "{{ short_code }}") {
+        document.title = "tyme.to";
+        return;
+      }
+
+      codeEl.textContent = shortCode;
+      codeEl.classList.remove("is-empty");
+      label.textContent = "your short code";
+      headline.textContent = "You’re on a short link.";
+      support.textContent =
+        "This path resolves to a destination. When redirect is wired, you’ll move on automatically.";
+      document.title = "tyme.to / " + shortCode;
+    })();
+  </script>
+</body>
+</html>
