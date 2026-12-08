@@ -1,0 +1,96 @@
+services:
+  url-shortener-api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - '8000:8000'
+    volumes:
+      - ./app/:/usr/src/app/app
+      - ./migrations:/usr/src/app/migrations
+    depends_on:
+      initdb:
+        condition: "service_completed_successfully"
+    networks:
+      - url-shortener
+  
+  initdb:
+    build:
+      context: .
+      dockerfile: Dockerfile.initdb
+    restart: no
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: database
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: afrodevhubuser
+      POSTGRES_PASSWORD: afrodevhubpassword
+      COMPOSE_PROJECT_NAME: url_shortener
+    networks:
+      - url-shortener
+    depends_on:
+      url-shortener-localstack:
+        condition: service_healthy
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - ./initdb:/docker-entrypoint-initdb.d
+
+  database:
+    image: public.ecr.aws/docker/library/postgres:15.3
+    restart: always
+    environment:
+      POSTGRES_USER: afrodevhubuser
+      POSTGRES_PASSWORD: afrodevhubpassword
+      POSTGRES_DB: urlshortener
+    ports:
+      - '5432:5432'
+    networks:
+      - url-shortener
+    profiles:
+      - local-db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U afrodevhubuser -d urlshortener"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  url-shortener-localstack:
+    # Pin to 4.4.0: `localstack/localstack:latest` (2026.3+) requires LOCALSTACK_AUTH_TOKEN.
+    image: localstack/localstack:4.4.0
+    env_file:
+      - .env
+    environment:
+      SERVICES: s3,lambda,iam
+      DEBUG: ${LOCALSTACK_DEBUG:-0}
+      LAMBDA_DOCKER_NETWORK: url-shortener
+      DOCKER_HOST: unix:///var/run/docker.sock
+      # Uncomment if using `localstack/localstack:latest` instead of the pinned image:
+      # LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN}
+    networks:
+      - url-shortener
+    volumes:
+      - ./localstack:/var/lib/localstack/data
+      - "./scripts/init-localstack.sh:/etc/localstack/init/ready.d/init.sh:ro"
+      - "./app:/tmp/source/app:ro"
+      - "./pyproject.toml:/tmp/source/pyproject.toml:ro"
+      - "./uv.lock:/tmp/source/uv.lock:ro"
+      - "./lambda-package:/tmp/lambda-package"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+networks:
+  url-shortener:
+    name: url-shortener
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "true"

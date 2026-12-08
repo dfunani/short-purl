@@ -1,0 +1,40 @@
+[project]
+name = "url-shortener"
+version = "1.0.2"
+description = "URL Shortener — hosted URL Shortener (FastAPI, S3 templates)"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "alembic>=1.18.5",
+    "boto3>=1.43.58",
+    "boto3-stubs[lambda,s3,secretsmanager]>=1.43.58",
+    "datadog-lambda>=8.127.0",
+    "faker>=40.36.0",
+    "fastapi>=0.140.13",
+    "mangum>=0.19.0",
+    "psycopg2-binary>=2.9.12",
+    "pydantic>=2.13.4",
+    "pyyaml>=6.0.3",
+    "requests>=2.34.2",
+    "sqlalchemy>=2.0.51,<2.1",
+    "uvicorn>=0.52.0",
+]
+
+[dependency-groups]
+dev = [
+    "bumpver>=2026.1132",
+    "pytest>=8.0.0",
+    "pytest-cov>=6.0.0",
+    "httpx>=0.28.0",
+    "ruff>=0.16.0",
+    "mypy>=2.3.0",
+    "bandit>=1.9.4",
+    "moto[s3]>=5.0.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.coverage.run]
+source = ["app"]
+omit = ["app/app.py", "app/tests/*"]

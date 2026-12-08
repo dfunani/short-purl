@@ -1,0 +1,16 @@
+FROM python:3.13-slim
+
+RUN mkdir -p /usr/src/app
+WORKDIR /usr/src/app
+
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock /usr/src/app/
+COPY pytest.ini /usr/src/app/
+RUN uv sync --frozen --group dev --no-install-project
+
+ENV PATH="/usr/src/app/.venv/bin:$PATH"
+
+COPY . /usr/src/app
+
+ENV PYTHONPATH=/usr/src/app
+CMD ["pytest", "app/tests/", "--cov=app", "--cov-report=term-missing"]

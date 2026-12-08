@@ -1,0 +1,52 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'CloudFormation template for URL Redirector DynamoDB tables'
+
+Resources:
+  RedirectsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: url_redirects
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: domain
+          AttributeType: S
+        - AttributeName: short_url
+          AttributeType: S
+      KeySchema:
+        - AttributeName: domain
+          KeyType: HASH
+        - AttributeName: short_url
+          KeyType: RANGE
+      Tags:
+        - Key: Service
+          Value: url_redirector
+  
+  ClicksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: url_clicks
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      Tags:
+        - Key: Service
+          Value: url_redirector
+
+Outputs:
+  RedirectsTableName:
+    Description: Name of the URL redirects table
+    Value: 
+      Ref: RedirectsTable
+  
+  ClicksTableName:
+    Description: Name of the URL clicks table
+    Value: 
+      Ref: ClicksTable 

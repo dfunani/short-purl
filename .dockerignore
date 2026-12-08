@@ -1,0 +1,45 @@
+# Shared by every build whose context is the repo root
+# (Dockerfile, Dockerfile.dev, Dockerfile.test, Dockerfile.initdb, compose, CI).
+# Cannot exclude app/tests/ here — Dockerfile.test needs them.
+
+# --- not the orchestrator runtime ---
+wrangler/
+documentation/
+infrastructure/
+.github/
+.circleci/
+scripts/
+
+# --- local / secrets / IDE ---
+.git/
+.gitignore
+.cursor/
+.vscode/
+.idea/
+.DS_Store
+.env
+.env.*
+example.env
+# keep test.env available for the test image if mounted/copied via full context
+
+# --- python / test artifacts ---
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.coverage
+.coverage.*
+htmlcov/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# --- misc noise ---
+*.md
+!README.md
+.bumpver.toml

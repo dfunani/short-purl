@@ -1,0 +1,24 @@
+[bumpver]
+current_version = "1.0.1"
+version_pattern = "MAJOR.MINOR.PATCH"
+commit_message = "Bump version: {old_version} -> {new_version}"
+commit = false
+tag = false
+push = false
+
+[bumpver.file_patterns]
+"pyproject.toml" = [
+    'version = "{version}"',
+]
+"app/api/swagger/swagger.yaml" = [
+    '  version: {version}',
+]
+"test.env" = [
+    'VERSION="v{version}_test"',
+]
+"example.env" = [
+    'export VERSION="v{version}_example"',
+]
+".env" = [
+    'export VERSION="v{version}_local"',
+]

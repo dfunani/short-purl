@@ -1,0 +1,37 @@
+# Alembic migrations
+
+## Context (how this folder was bootstrapped)
+
+The layout follows the standard Alembic scaffold:
+
+```bash
+alembic init migrations
+```
+
+That command creates a `migrations` package (this directory) containing:
+
+- `alembic.ini` — Alembic config (paths, DB URL; often kept at repo root or here under `migrations/`)
+- `env.py` — uses the **same DB URL as the app** (`app.database.engine`, built from `get_database_uri(app_secrets)` in `app/database/__init__.py`). No Flask-Migrate — plain Alembic, aligned with other FAAS services that embed schema bootstrap for PostgreSQL (`CREATE SCHEMA IF NOT EXISTS …` on autogenerate).
+- `script.py.mako` — template for new revision files
+- `versions/` — migration scripts (add revisions with `alembic revision` / `alembic revision --autogenerate`)
+
+**This service** runs upgrades via:
+
+```bash
+alembic -c migrations/alembic.ini upgrade head
+```
+
+(see `entrypoint.sh`). Ensure `migrations/alembic.ini` exists and that `script_location` points at this folder.
+
+## Useful commands
+
+```bash
+# Apply all pending migrations
+uv run alembic -c migrations/alembic.ini upgrade head
+
+# New empty revision
+uv run alembic -c migrations/alembic.ini revision -m "describe change"
+
+# Autogenerate from models (after env.py is wired to your models)
+uv run alembic -c migrations/alembic.ini revision --autogenerate -m "describe change"
+```

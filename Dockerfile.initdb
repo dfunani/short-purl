@@ -1,0 +1,15 @@
+FROM public.ecr.aws/docker/library/postgres:15.3
+
+RUN apt-get update && \
+    apt-get install -y curl && \
+    curl -L "https://github.com/docker/compose/releases/latest/download/docker-compose-$(uname -s)-$(uname -m)" -o /usr/local/bin/docker-compose && \
+    chmod +x /usr/local/bin/docker-compose && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
+
+COPY docker-compose.yml /docker-compose.yml
+COPY initdb/create_databases.sql /docker-entrypoint-initdb.d/
+COPY initdb/init-db.sh /usr/local/bin/init-db.sh
+RUN chmod +x /usr/local/bin/init-db.sh
+
+ENTRYPOINT ["/usr/local/bin/init-db.sh"]
